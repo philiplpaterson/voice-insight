@@ -53,24 +53,37 @@ class Settings(BaseSettings):
     LOCAL_UPLOAD_DIR: str = "./uploads"
     DOCKER_UPLOAD_DIR: str = "/app/uploads"
 
-    @computed_field
-    @property
-    def UPLOAD_DIR(self) -> str:
-        if self.ENVIRONMENT == "local":
-            return self.LOCAL_UPLOAD_DIR
-        return self.DOCKER_UPLOAD_DIR
-
     @computed_field  # type: ignore[prop-decorator]
     @property
     def UPLOAD_PATH(self) -> Path:
-        """Get upload directory as Path, create if doesn't exist."""
-        upload_path = Path(self.UPLOAD_DIR)
-        upload_path.mkdir(parents=True, exist_ok=True)
-        return upload_path
+        """Get upload directory as absolute Path, create if doesn't exist."""
+        # Check if running in Docker (the Docker volume mount point exists)
+        docker_path = Path(self.DOCKER_UPLOAD_DIR)
+        if docker_path.exists() or docker_path.parent.exists():
+            docker_path.mkdir(parents=True, exist_ok=True)
+            return docker_path
+
+        # Local development - resolve to absolute path
+        local_path = Path(self.LOCAL_UPLOAD_DIR).resolve()
+        local_path.mkdir(parents=True, exist_ok=True)
+        return local_path
     
     # CORS
     BACKEND_CORS_ORIGINS: list[str] = ["http://localhost", "http://localhost:5173"]
 
     DEBUG: bool = False
+
+    # Redis
+    REDIS_URL: str = "redis://localhost:6379"
+
+    # OpenAI
+    OPENAI_API_KEY: str = ""
+
+    # AssemblyAI (for transcription with speaker diarization)
+    ASSEMBLYAI_API_KEY: str = ""
+
+    # LLM Settings
+    LLM_MODEL: str = "gpt-4o-mini"  # Model for analysis
+
 
 settings = Settings()  # type: ignore

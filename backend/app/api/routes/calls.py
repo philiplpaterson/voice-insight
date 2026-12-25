@@ -1,12 +1,17 @@
+import logging
 import os
 import uuid
 from pathlib import Path
+
 from fastapi import APIRouter, File, HTTPException, Query, UploadFile
 
 from app.api.deps import AsyncSessionDep
 from app.core.config import settings
+from app.core.redis import enqueue_call_processing
 from app.crud import call_crud
 from app.models import CallRead, CallReadWithDetails, CallStatus
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/calls", tags=["calls"])
 
@@ -54,13 +59,19 @@ async def upload_call(
         file_path=str(file_path),
         file_size=file_size,
     )
-    
-    # TODO: Enqueue Redis job for transcription and analysis of audio call
+
+    # Enqueue Redis job for transcription and analysis
+    job_id = await enqueue_call_processing(call.id)
+    if job_id:
+        logger.info(f"Enqueued processing job {job_id} for call {call.id}")
+    else:
+        logger.warning(f"Failed to enqueue processing job for call {call.id}")
 
     return {
         "call_id": call.id,
         "filename": call.original_filename,
         "status": call.status,
+        "job_id": job_id,
         "message": "File uploaded successfully. Processing will start shortly.",
     }
 

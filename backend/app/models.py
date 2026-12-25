@@ -141,7 +141,7 @@ class InsightRead(SQLModel):
     insight_type: InsightType
     content: str
     confidence: float | None
-    metadata: dict
+    extra_data: dict
     created_at: datetime
 
 

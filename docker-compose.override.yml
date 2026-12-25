@@ -46,8 +46,28 @@ services:
         
         - path: ./backend/pyproject.toml
           action: rebuild
-        
+
         - path: ./uv.lock
           action: rebuild
 
+  worker:
+    restart: "no"
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    command: ["arq", "app.worker.WorkerSettings"]
+    develop:
+      watch:
+        - path: ./backend
+          action: sync
+          target: /app/backend
+          ignore:
+            - ./backend/.venv
+            - .venv
+            - __pycache__
 
+        - path: ./backend/pyproject.toml
+          action: rebuild
+
+        - path: ./uv.lock
+          action: rebuild

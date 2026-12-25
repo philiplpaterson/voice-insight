@@ -7,6 +7,7 @@ from starlette.middleware.sessions import SessionMiddleware
 from app.api.main import api_router
 from app.core.config import settings
 from app.core.db import close_db, init_db
+from app.core.redis import close_redis_pool
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -14,12 +15,13 @@ async def lifespan(app: FastAPI):
     Application lifespan handler.
 
     Startup: Initialize database tables
-    Shutdown: Close database connections
+    Shutdown: Close database and Redis connections
     """
     # Startup
     await init_db()
     yield
     # Shutdown
+    await close_redis_pool()
     await close_db()
 
 
